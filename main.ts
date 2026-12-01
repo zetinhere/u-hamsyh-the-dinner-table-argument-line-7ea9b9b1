@@ -36,6 +36,22 @@ const MIN_CHARS = 1;
 const MAX_CHARS = 180;
 const MAX_WORDS = 25;
 
+// Food terms the line must name at least one of: the brief asks for an
+// unpopular opinion about food, so the program checks the line actually
+// talks about food instead of trusting the string in memory.
+const FOOD_TERMS: ReadonlyArray<string> = [
+  "olive oil",
+  "butter",
+  "salt",
+  "cheese",
+  "bread",
+  "pasta",
+  "pizza",
+  "coffee",
+  "wine",
+  "chocolate",
+];
+
 function countChars(text: string): number {
   // Count characters as code points, so any non-ASCII would count once.
   return [...text].length;
@@ -70,6 +86,12 @@ function validate(text: string): string[] {
   if (words > MAX_WORDS) {
     faults.push(`line must be at most ${MAX_WORDS} words, got ${words}`);
   }
+  // The line must name food: an opinion about nothing edible is not the
+  // unpopular food opinion the brief asks for.
+  const lower = text.toLowerCase();
+  if (!FOOD_TERMS.some((term) => lower.includes(term))) {
+    faults.push("line must name a food or drink");
+  }
   // One sentence: exactly one sentence-ending mark, and it ends the line.
   const sentenceEnds = text.match(/[.!?]/g) ?? [];
   if (sentenceEnds.length !== 1 || !text.endsWith(".")) {
@@ -92,7 +114,10 @@ function main(): void {
   for (const clause of CLAUSES) {
     console.log(`clause ${clause.part}: ${countChars(clause.text)} chars`);
   }
-  mkdirSync("/output", { recursive: true });
+  // Create /output with an explicit mode so the folder is readable to the
+  // grader from the moment it exists (never 0700, even briefly); the
+  // /output root's own permissions are never changed after the fact.
+  mkdirSync("/output", { recursive: true, mode: 0o755 });
   writeFileSync("/output/entry.txt", line, "utf8");
   // The grader collects the output as another user: leave it readable.
   chmodSync("/output/entry.txt", 0o644);
